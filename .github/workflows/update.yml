@@ -17,6 +17,9 @@ jobs:
       - run: python make_ics.py
         env:
           FD_TOKEN: ${{ secrets.FD_TOKEN }}
+      - run: python make_optic.py
+        env:
+          PS_TOKEN: ${{ secrets.PS_TOKEN }}
       - name: Gem den nye kalender
         run: |
           git config user.name "github-actions[bot]"
