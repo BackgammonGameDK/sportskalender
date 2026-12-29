@@ -3,12 +3,28 @@ from datetime import datetime, timedelta, timezone
 import requests
 from icalendar import Calendar, Event
 
+DAGE_TILBAGE = 30  # så længe bliver spillede kampe liggende i kalenderen
+AFLYST = {"POSTPONED", "CANCELLED"}
 token = os.environ["FD_TOKEN"]
 url = "https://api.football-data.org/v4/teams/64/matches"
-svar = requests.get(url, headers={"X-Auth-Token": token},
-                    params={"status": "SCHEDULED"}, timeout=30)
-svar.raise_for_status()
-kampe = svar.json()["matches"]
+
+
+def hent(params):
+    svar = requests.get(url, headers={"X-Auth-Token": token},
+                        params=params, timeout=30)
+    svar.raise_for_status()
+    return svar.json()["matches"]
+
+
+nu = datetime.now(timezone.utc)
+seneste = hent({"dateFrom": (nu - timedelta(days=DAGE_TILBAGE)).date().isoformat(),
+                "dateTo": (nu + timedelta(days=1)).date().isoformat()})
+kommende = hent({"status": "SCHEDULED"})
+
+# Samme kamp kan være med i begge svar, så vi samler dem på id
+samlet = {k["id"]: k for k in seneste if k["status"] not in AFLYST}
+samlet.update({k["id"]: k for k in kommende})
+kampe = sorted(samlet.values(), key=lambda k: k["utcDate"])
 
 kal = Calendar()
 kal.add("prodid", "-//Sportskalender//DA")
